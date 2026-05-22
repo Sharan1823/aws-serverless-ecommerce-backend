@@ -1,0 +1,121 @@
+import json
+import uuid
+import boto3
+from decimal import Decimal
+from datetime import datetime
+
+dynamodb = boto3.resource(
+    "dynamodb",
+    region_name="ap-south-1"
+)
+
+table = dynamodb.Table("Orders")
+
+
+# Convert DynamoDB Decimal to int
+def decimal_default(obj):
+    if isinstance(obj, Decimal):
+        return int(obj)
+    raise TypeError
+
+
+def lambda_handler(event, context):
+
+    try:
+
+        http_method = event["httpMethod"]
+
+        # CREATE ORDER
+        if http_method == "POST":
+
+            body = json.loads(event["body"])
+
+            item = {
+                "orderId": str(uuid.uuid4()),
+                "customerName": body["customerName"],
+                "product": body["product"],
+                "quantity": int(body["quantity"]),
+                "createdAt": datetime.utcnow().isoformat()
+            }
+
+            table.put_item(Item=item)
+
+            return {
+                "statusCode": 200,
+                "headers": {
+                    "Content-Type": "application/json"
+                },
+                "body": json.dumps({
+                    "message": "Order created successfully",
+                    "order": item
+                })
+            }
+
+        # GET REQUESTS
+        elif http_method == "GET":
+
+            path_parameters = event.get("pathParameters")
+
+            # GET SINGLE ORDER
+            if path_parameters and path_parameters.get("id"):
+
+                order_id = path_parameters["id"]
+
+                response = table.get_item(
+                    Key={
+                        "orderId": order_id
+                    }
+                )
+
+                item = response.get("Item")
+
+                return {
+                    "statusCode": 200,
+                    "headers": {
+                        "Content-Type": "application/json"
+                    },
+                    "body": json.dumps(
+                        item,
+                        default=decimal_default
+                    )
+                }
+
+            # GET ALL ORDERS
+            else:
+
+                response = table.scan()
+
+                return {
+                    "statusCode": 200,
+                    "headers": {
+                        "Content-Type": "application/json"
+                    },
+                    "body": json.dumps(
+                        response["Items"],
+                        default=decimal_default
+                    )
+                }
+
+        else:
+
+            return {
+                "statusCode": 400,
+                "headers": {
+                    "Content-Type": "application/json"
+                },
+                "body": json.dumps({
+                    "message": "Unsupported method"
+                })
+            }
+
+    except Exception as e:
+
+        return {
+            "statusCode": 500,
+            "headers": {
+                "Content-Type": "application/json"
+            },
+            "body": json.dumps({
+                "error": str(e)
+            })
+        }

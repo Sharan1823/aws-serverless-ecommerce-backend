@@ -134,6 +134,62 @@ def lambda_handler(event, context):
                     })
                 }
 
+        # UPDATE ORDER
+        elif http_method == "PUT":
+
+            path_parameters = event.get("pathParameters")
+
+            if path_parameters and path_parameters.get("id"):
+
+                order_id = path_parameters["id"]
+
+                body = json.loads(event["body"])
+
+                response = table.update_item(
+                    Key={
+                        "orderId": order_id
+                    },
+                    UpdateExpression="""
+                        SET customerName = :c,
+                            product = :p,
+                            quantity = :q
+                    """,
+                    ExpressionAttributeValues={
+                        ":c": body["customerName"],
+                        ":p": body["product"],
+                        ":q": int(body["quantity"])
+                    },
+                    ReturnValues="ALL_NEW"
+                )
+
+                updated_item = response["Attributes"]
+
+                return {
+                    "statusCode": 200,
+                    "headers": {
+                        "Content-Type": "application/json"
+                    },
+                    "body": json.dumps(
+                        {
+                            "message": "Order updated successfully",
+                            "updatedOrder": updated_item
+                        },
+                        default=decimal_default
+                    )
+                }
+
+            else:
+
+                return {
+                    "statusCode": 400,
+                    "headers": {
+                        "Content-Type": "application/json"
+                    },
+                    "body": json.dumps({
+                        "message": "Order ID is required"
+                    })
+                }
+
         else:
 
             return {

@@ -96,6 +96,44 @@ def lambda_handler(event, context):
                     )
                 }
 
+        # DELETE ORDER
+        elif http_method == "DELETE":
+
+            path_parameters = event.get("pathParameters")
+
+            if path_parameters and path_parameters.get("id"):
+
+                order_id = path_parameters["id"]
+
+                table.delete_item(
+                    Key={
+                        "orderId": order_id
+                    }
+                )
+
+                return {
+                    "statusCode": 200,
+                    "headers": {
+                        "Content-Type": "application/json"
+                    },
+                    "body": json.dumps({
+                        "message": "Order deleted successfully",
+                        "deletedOrderId": order_id
+                    })
+                }
+
+            else:
+
+                return {
+                    "statusCode": 400,
+                    "headers": {
+                        "Content-Type": "application/json"
+                    },
+                    "body": json.dumps({
+                        "message": "Order ID is required"
+                    })
+                }
+
         else:
 
             return {

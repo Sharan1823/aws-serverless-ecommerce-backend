@@ -35,3 +35,9 @@ Resources:
           Properties:
             Path: /orders/{id}
             Method: get
+
+        DeleteOrder:
+          Type: Api
+          Properties:
+            Path: /orders/{id}
+            Method: delete

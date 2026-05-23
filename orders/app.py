@@ -12,6 +12,15 @@ dynamodb = boto3.resource(
 table = dynamodb.Table("Orders")
 
 
+# SQS CLIENT
+sqs = boto3.client(
+    "sqs",
+    region_name="ap-south-1"
+)
+
+QUEUE_URL = "https://sqs.ap-south-1.amazonaws.com/664267706032/order-events-queue"
+
+
 # Convert DynamoDB Decimal to int
 def decimal_default(obj):
     if isinstance(obj, Decimal):
@@ -38,7 +47,17 @@ def lambda_handler(event, context):
                 "createdAt": datetime.utcnow().isoformat()
             }
 
+            # SAVE TO DYNAMODB
             table.put_item(Item=item)
+
+            # SEND EVENT TO SQS
+            sqs.send_message(
+                QueueUrl=QUEUE_URL,
+                MessageBody=json.dumps({
+                    "event": "ORDER_CREATED",
+                    "order": item
+                })
+            )
 
             return {
                 "statusCode": 200,

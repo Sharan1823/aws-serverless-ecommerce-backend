@@ -13,8 +13,12 @@ Resources:
       Timeout: 10
 
       Policies:
+
         - DynamoDBCrudPolicy:
             TableName: Orders
+
+        - SQSSendMessagePolicy:
+            QueueName: order-events-queue
 
       Events:
 
@@ -47,3 +51,26 @@ Resources:
           Properties:
             Path: /orders/{id}
             Method: put
+
+
+  NotificationFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      CodeUri: notification/
+      Handler: app.lambda_handler
+      Runtime: python3.10
+      Timeout: 10
+
+      Policies:
+
+        - SNSPublishMessagePolicy:
+            TopicName: order-notifications
+
+      Events:
+
+        OrderQueueEvent:
+          Type: SQS
+          Properties:
+            Queue: arn:aws:sqs:ap-south-1:664267706032:order-events-queue
+            BatchSize: 1
